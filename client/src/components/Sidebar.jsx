@@ -6,7 +6,7 @@ import { Users } from "lucide-react";
 import { formatMessageTime } from "../lib/utils";
 
 const Sidebar = () => {
-    const { getUsers, users, selectedUser, setSelectedUser, isUsersLoading, subscribeToSidebarMessages, unsubscribeFromSidebarMessages } = useChatStore();
+    const { getUsers, users, selectedUser, setSelectedUser, getMessages, isUsersLoading, subscribeToSidebarMessages, unsubscribeFromSidebarMessages } = useChatStore();
 
     const { onlineUsers } = useAuthStore();
     const [showOnlineOnly, setShowOnlineOnly] = useState(false);
@@ -53,7 +53,7 @@ const Sidebar = () => {
                 {filteredUsers.map((user) => (
                     <button
                         key={user._id}
-                        onClick={() => setSelectedUser(user)}
+                        onClick={() => setSelectedUser(user) && getMessages(user._id)}
                         className={`
               w-full p-3 flex items-center gap-3
               hover:bg-base-300 transition-colors

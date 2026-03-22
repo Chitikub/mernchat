@@ -1,45 +1,89 @@
-import { ArrowLeft, X } from "lucide-react";
-import { useAuthStore } from "../store/useAuthStore";
+import { useEffect, useRef } from "react";
 import { useChatStore } from "../store/useChatStore";
+import ChatHeader from "./ChatHeader";
+import MessageInput from "./MessageInput";
+import MessageSkeleton from "./skeletons/MessageSkeleton";
+import { useAuthStore } from "../store/useAuthStore";
+import { formatMessageTime } from "../lib/utils";
 
-const ChatHeader = () => {
-    const { selectedUser, setSelectedUser } = useChatStore();
-    const { onlineUsers } = useAuthStore();
+const ChatContainer = () => {
+    const { messages, getMessages, isMessagesLoading, selectedUser, subscribeToMessages, unsubscribeFromMessages } =
+        useChatStore();
+    const { authUser } = useAuthStore();
+    const messageEndRef = useRef(null);
+
+    useEffect(() => {
+        getMessages(selectedUser._id);
+        subscribeToMessages();
+
+        return () => unsubscribeFromMessages();
+    }, [selectedUser._id, getMessages, subscribeToMessages, unsubscribeFromMessages]);
+
+    useEffect(() => {
+        if (messageEndRef.current && messages) {
+            messageEndRef.current.scrollIntoView({ behavior: "smooth" });
+        }
+    }, [messages]);
+
+    if (isMessagesLoading) {
+        return (
+            <div className="flex-1 flex flex-col overflow-auto">
+                <ChatHeader />
+                <MessageSkeleton />
+                <MessageInput />
+            </div>
+        );
+    }
 
     return (
-        <div className="p-2.5 border-b border-base-300">
-            <div className="flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                    {/* ปุ่มกลับ — แสดงเฉพาะ mobile */}
-                    <button
-                        onClick={() => setSelectedUser(null)}
-                        className="lg:hidden btn btn-sm btn-ghost btn-circle"
+        <div className="flex-1 flex flex-col overflow-auto">
+            <ChatHeader />
+
+            <div className="flex-1 overflow-y-auto p-4 space-y-4">
+                {messages.map((message) => (
+                    <div
+                        key={message._id}
+                        className={`chat ${message.senderId === authUser._id ? "chat-end" : "chat-start"}`}
+                        ref={messageEndRef}
                     >
-                        <ArrowLeft className="size-5" />
-                    </button>
-
-                    {/* Avatar */}
-                    <div className="avatar">
-                        <div className="size-10 rounded-full relative">
-                            <img src={selectedUser.profilePic || "/avatar.png"} alt={selectedUser.fullName} />
+                        <div className=" chat-image avatar">
+                            <div className="size-10 rounded-full border">
+                                <img
+                                    src={
+                                        message.senderId === authUser._id
+                                            ? authUser.profilePic || "/avatar.png"
+                                            : selectedUser.profilePic || "/avatar.png"
+                                    }
+                                    alt="profile pic"
+                                />
+                            </div>
                         </div>
+                        <div className="chat-header mb-1">
+                            <time className="text-xs opacity-50 ml-1">
+                                {formatMessageTime(message.createdAt)}
+                            </time>
+                        </div>
+                        <div className="chat-bubble flex flex-col">
+                            {message.image && (
+                                <img
+                                    src={message.image}
+                                    alt="Attachment"
+                                    className="sm:max-w-[200px] rounded-md mb-2"
+                                />
+                            )}
+                            {message.text && <p>{message.text}</p>}
+                        </div>
+                        {message.senderId === authUser._id && message.isRead && (
+                            <div className="chat-footer opacity-50 text-xs flex gap-1 items-center mt-1">
+                                อ่านแล้ว
+                            </div>
+                        )}
                     </div>
-
-                    {/* User info */}
-                    <div>
-                        <h3 className="font-medium">{selectedUser.fullName}</h3>
-                        <p className="text-sm text-base-content/70">
-                            {onlineUsers.includes(selectedUser._id) ? "Online" : "Offline"}
-                        </p>
-                    </div>
-                </div>
-
-                {/* Close button — แสดงเฉพาะ desktop */}
-                <button onClick={() => setSelectedUser(null)} className="hidden lg:block">
-                    <X />
-                </button>
+                ))}
             </div>
+
+            <MessageInput />
         </div>
     );
 };
-export default ChatHeader;
+export default ChatContainer;
